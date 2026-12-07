@@ -15,7 +15,8 @@ make all
 
 # Run
 ./gost -L "http://:8080" -F "socks5://:1080"
-./gost -C gost.yml
+./gost -C configs/gost.plugin.example.yml
+# 真实部署见 configs/local/（gitignore）；管理脚本默认：./gost.sh start
 ```
 
 ## Structure

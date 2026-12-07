@@ -1,0 +1,22 @@
+# =============================================================================
+# 用途：TCP 端口转发冒烟（本机监听 → 目标）
+# 启动：gost -C configs/gost.forward-smoke.example.yml
+# 测试：curl -H "Host: ipinfo.io" http://127.0.0.1:8081/
+# 真实部署：复制到 configs/local/ 后改监听 IP
+# =============================================================================
+
+services:
+  - name: to-ipinfo
+    addr: "127.0.0.1:8081"
+    handler:
+      type: tcp
+    listener:
+      type: tcp
+    forwarder:
+      nodes:
+        - name: ipinfo
+          addr: ipinfo.io:80
+
+log:
+  output: stderr
+  level: info

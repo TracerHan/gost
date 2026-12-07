@@ -1,0 +1,37 @@
+# =============================================================================
+# 用途：最简静态上游（本地 auto → 单节点 socks5）
+# 启动：gost -C configs/gost.static-simple.example.yml
+# 多 worker（如 4 核）：
+#   ./gost -C configs/gost.static-simple.example.yml -- -C configs/gost.static-simple.example.yml -- ...
+# 真实部署：复制到 configs/local/ 后改 addr / 账密
+# =============================================================================
+
+services:
+  - name: service-0
+    addr: ":8080"
+    handler:
+      type: auto
+      chain: chain-0
+    listener:
+      type: tcp
+      metadata:
+        reuseport: true
+        keepalive: true
+
+chains:
+  - name: chain-0
+    hops:
+      - name: hop-0
+        nodes:
+          - name: node-0
+            addr: upstream.example.com:1080
+            connector:
+              type: socks5
+              auth:
+                username: "CHANGE_ME_USER"
+                password: "CHANGE_ME_PASS"
+            dialer:
+              type: tcp
+
+log:
+  output: none

@@ -1,0 +1,51 @@
+# =============================================================================
+# 用途：静态链 + 多本机出口 IP 轮询（固定上游 socks5）
+# 启动：gost -C configs/gost.static-multi-egress.example.yml
+# 真实部署：复制到 configs/local/ 后填写上游账密与本机公网 IP
+# =============================================================================
+
+services:
+  - name: service-0
+    addr: ":8080"
+    handler:
+      type: auto
+      chain: chain-0
+    listener:
+      type: tcp
+      metadata:
+        reuseport: true
+        keepalive: true
+
+chains:
+  - name: chain-0
+    hops:
+      - name: hop-0
+        selector:
+          strategy: round
+          maxFails: 1
+          failTimeout: 30s
+        nodes:
+          - name: node-1
+            addr: upstream.example.com:1080
+            interface: 127.0.0.1
+            connector:
+              type: socks5
+              auth:
+                username: "CHANGE_ME_USER"
+                password: "CHANGE_ME_PASS"
+            dialer:
+              type: tcp
+          - name: node-2
+            addr: upstream.example.com:1080
+            interface: 127.0.0.2
+            connector:
+              type: socks5
+              auth:
+                username: "CHANGE_ME_USER"
+                password: "CHANGE_ME_PASS"
+            dialer:
+              type: tcp
+
+log:
+  output: stderr
+  level: error

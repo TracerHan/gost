@@ -1,0 +1,82 @@
+# =============================================================================
+# 用途：插件模式示例（对接 server-auther-gost + server-flow）
+# 启动：gost -C configs/gost.plugin.example.yml
+# 真实部署：复制到 configs/local/gost.plugin.yml 后改 IP / plugin.addr
+# 前置：
+#   1. server-auther-gost（gRPC Auther/Hop）
+#   2. server-flow（gRPC Observer）
+#
+# 流量：Client → service-0 → Auther → hop-egress（本机出口 round）
+#                              → hop-iproxy（上游 NodeConfig）→ Observer 上报
+#
+# 多出口 IP：只改 hops.hop-egress.nodes 的 interface（须与 `ip -4 addr` 一致）
+# =============================================================================
+
+services:
+  - name: service-0
+    addr: ":8080"
+    handler:
+      type: auto
+      auther: auther-iproxy
+      chain: chain-0
+      observer: observer-flow
+      metadata:
+        udp: true
+        observer.period: 5s
+        observer.resetTraffic: true
+    listener:
+      type: tcp
+      metadata:
+        reuseport: true
+        keepalive: true
+
+authers:
+  - name: auther-iproxy
+    plugin:
+      type: grpc
+      # 改为 server-auther-gost 可达地址
+      addr: 127.0.0.1:8001
+
+chains:
+  - name: chain-0
+    hops:
+      - name: hop-egress
+      - name: hop-iproxy
+
+hops:
+  - name: hop-egress
+    selector:
+      strategy: round
+      maxFails: 1
+      failTimeout: 30s
+    nodes:
+      # 将下方 interface 换成本机公网 IP；按需增删 node
+      - name: eg-1
+        addr: ":0"
+        interface: 127.0.0.1
+        connector:
+          type: virtual
+        dialer:
+          type: virtual
+      - name: eg-2
+        addr: ":0"
+        interface: 127.0.0.2
+        connector:
+          type: virtual
+        dialer:
+          type: virtual
+
+  - name: hop-iproxy
+    plugin:
+      type: grpc
+      addr: 127.0.0.1:8001
+
+observers:
+  - name: observer-flow
+    plugin:
+      type: grpc
+      addr: 127.0.0.1:8004
+
+log:
+  output: stderr
+  level: info
